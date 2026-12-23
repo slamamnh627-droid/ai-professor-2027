@@ -1,0 +1,1786 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AI Professor 2027 — Autonomous Agent</title>
+  <style>
+    :root {
+      --bg: #ffffff; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0;
+      --blue: #2563eb; --violet: #6d28d9; --emerald: #059669;
+      --rose: #dc2626; --amber: #d97706;
+      --shadow: 0 24px 60px -20px rgba(15, 23, 42, 0.24);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; min-height: 100vh; overflow-x: hidden; overflow-y: auto;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: #ffffff !important; color: var(--ink);
+      -webkit-tap-highlight-color: transparent;
+    }
+    button, input, select { font-family: inherit; }
+    .hidden { display: none !important; }
+
+    /* LOGIN */
+    #login-screen {
+      width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      padding: 18px; overflow-y: auto;
+      background: radial-gradient(circle at top left, #eff6ff 0%, #ffffff 58%, #f5f3ff 100%);
+    }
+    .login-card {
+      width: 100%; max-width: 540px; background: #fff;
+      border: 1px solid var(--line); border-radius: 28px;
+      padding: 26px; box-shadow: var(--shadow);
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 48px; height: 48px; border-radius: 15px;
+      background: linear-gradient(135deg, #2563eb, #6d28d9);
+      color: #fff; font-weight: 900; font-size: 17px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .login-card h1 { font-size: 20px; font-weight: 900; }
+    .sub { font-size: 12px; color: var(--muted); line-height: 1.5; }
+    label.lbl { display: block; font-size: 12px; font-weight: 800; color: #334155; margin-bottom: 5px; }
+    .input {
+      width: 100%; padding: 10px 13px; border: 1px solid #cbd5e1;
+      border-radius: 12px; font-size: 13.5px; outline: none; background: #fff;
+    }
+    .track-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .track-btn {
+      padding: 10px 6px; border-radius: 12px; border: 1.5px solid var(--line);
+      background: #f8fafc; font-size: 12.5px; font-weight: 800; color: #334155; cursor: pointer;
+    }
+    .track-btn.active { border-color: var(--blue); background: #eff6ff; color: var(--blue); }
+    .subj-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+    .subj-card {
+      padding: 13px 8px; border-radius: 15px; border: 1.5px solid var(--line);
+      background: #f8fafc; cursor: pointer; text-align: center;
+      font-size: 13px; font-weight: 900; color: var(--ink); transition: 0.16s ease;
+    }
+    .subj-card:hover { border-color: var(--blue); background: #eff6ff; transform: translateY(-2px); }
+    .subj-card small { display: block; font-size: 10px; font-weight: 700; color: var(--emerald); margin-top: 3px; }
+
+    /* ROTATE GATE */
+    #rotate-gate {
+      position: fixed; inset: 0; z-index: 80; background: #ffffff;
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      padding: 30px; text-align: center; gap: 18px;
+    }
+    .phone-icon {
+      width: 64px; height: 110px; border: 4px solid #0f172a; border-radius: 14px;
+      animation: tiltLand 1.8s ease-in-out infinite;
+    }
+    @keyframes tiltLand { 0%, 20% { transform: rotate(0deg); } 60%, 100% { transform: rotate(-90deg); } }
+    body.in-class { overflow: hidden; height: 100vh; }
+    @media (orientation: portrait) { body.in-class #rotate-gate { display: flex; } }
+
+    /* CLASSROOM */
+    #board-screen {
+      position: fixed; inset: 0; width: 100vw; height: 100vh;
+      background: #ffffff; overflow: hidden;
+      display: grid; grid-template-columns: 1fr;
+    }
+    #board-screen.split-stage { grid-template-columns: 1.06fr 0.94fr; }
+
+    /* CUMULATIVE WHITEBOARD */
+    #whiteboard-notes {
+      padding: 34px 40px 92px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .wb-session-sep {
+      height: 2px; background: linear-gradient(90deg, transparent, #cbd5e1, transparent);
+      margin: 18px 0 6px; position: relative;
+    }
+    .wb-session-sep::after {
+      content: attr(data-label); position: absolute; top: -10px; right: 12px;
+      background: #fff; padding: 0 10px; font-size: 10.5px; font-weight: 800; color: #94a3b8;
+    }
+    .wb-meta { font-size: 12px; font-weight: 800; color: var(--blue); }
+    .wb-block {
+      font-size: clamp(15.5px, 1.75vw, 20px); font-weight: 700;
+      line-height: 1.72; color: #1e293b;
+      padding: 13px 16px; border-right: 4px solid var(--blue);
+      background: #f8fafc; border-radius: 12px; white-space: pre-line;
+    }
+    .wb-block.textbook { border-color: var(--emerald); background: #f0fdf4; color: #064e3b; }
+    .wb-block.ministerial { border-color: var(--violet); background: #f5f3ff; color: #4c1d95; }
+    .wb-block.analogy { border-color: #0284c7; background: #f0f9ff; color: #0c4a6e; }
+    .wb-block.drill { border-color: var(--amber); background: #fffbeb; color: #92400e; }
+    .wb-block.summary { border-color: #0f172a; background: #f1f5f9; color: #0f172a; border-width: 2px; border-right-width: 5px; }
+    .wb-block.exam { border-color: #dc2626; background: #fef2f2; color: #7f1d1d; border-right-width: 5px; }
+    .wb-block.ltr { direction: ltr; text-align: left; border-right: none; border-left: 4px solid var(--blue); }
+    .wb-label { display: block; font-size: 11px; font-weight: 900; opacity: 0.8; margin-bottom: 4px; }
+    .wb-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+    .wb-node {
+      background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 10px;
+      padding: 6px 12px; font-size: 13.5px; font-weight: 800; color: #0f172a;
+    }
+    .wb-arrow { font-size: 16px; font-weight: 900; color: #2563eb; }
+
+    /* STAGE */
+    #agent-stage {
+      position: relative;
+      background: radial-gradient(circle at center, #0f1d3a 0%, #060b16 100%);
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    #stage-3d { width: 100%; height: 100%; cursor: grab; }
+    #stage-label {
+      position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.82); color: #f8fafc;
+      border: 1px solid rgba(148,163,184,0.32);
+      padding: 5px 14px; border-radius: 999px; font-size: 12px; font-weight: 800;
+      pointer-events: none; z-index: 4;
+    }
+
+    /* SCIENTIST */
+    #scientist-stage {
+      width: 100%; height: 100%;
+      background: linear-gradient(160deg, #f8fafc 0%, #eff6ff 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px; gap: 14px; text-align: center; color: #0f172a;
+    }
+    .sci-portrait-frame {
+      width: 190px; height: 220px; border-radius: 22px; overflow: hidden;
+      border: 3px solid #cbd5e1; background: #e2e8f0;
+      box-shadow: 0 20px 40px -16px rgba(15,23,42,0.28);
+      display: flex; align-items: center; justify-content: center;
+    }
+    #scientist-img { width: 100%; height: 100%; object-fit: cover; }
+    #scientist-name { font-size: 20px; font-weight: 900; }
+    #scientist-bio { font-size: 13px; font-weight: 600; color: #475569; max-width: 340px; line-height: 1.6; }
+
+    /* THERMO SYSTEMS */
+    #thermo-sys-stage {
+      width: 100%; height: 100%;
+      background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 22px; gap: 18px; color: #f8fafc; text-align: center;
+    }
+    .tsys-card {
+      width: 240px; background: rgba(255,255,255,0.06);
+      border: 1.5px solid rgba(148,163,184,0.3); border-radius: 24px;
+      padding: 22px 18px; display: flex; flex-direction: column; align-items: center; gap: 14px;
+    }
+    .tsys-vessel {
+      width: 100px; height: 120px; position: relative;
+      border: 4px solid #e2e8f0; border-top: none; border-radius: 0 0 18px 18px;
+      display: flex; align-items: flex-end; justify-content: center;
+      background: rgba(255,255,255,0.05);
+    }
+    .tsys-vessel.closed { border-top: 6px solid #f59e0b; }
+    .tsys-vessel.isolated { border: 8px double #38bdf8; border-top: 8px solid #38bdf8; box-shadow: 0 0 24px rgba(56,189,248,0.25); }
+    .tsys-water { width: 100%; height: 55%; background: linear-gradient(180deg, #38bdf8, #0284c7); border-radius: 0 0 12px 12px; }
+    .tsys-badge { padding: 4px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 800; background: rgba(56,189,248,0.2); color: #bae6fd; }
+    .tsys-arrows { font-size: 13px; font-weight: 800; color: #fde68a; min-height: 20px; }
+
+    /* LAB BENCH (Discovery Learning - Interactive) */
+    #lab-bench-stage {
+      width: 100%; height: 100%;
+      background: linear-gradient(180deg, #0b1324 0%, #1a1f3a 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+      padding: 56px 22px 22px; gap: 16px; color: #f8fafc; overflow-y: auto;
+    }
+    #lab-prompt {
+      font-size: 14px; font-weight: 800; color: #fde68a; text-align: center;
+      background: rgba(217, 119, 6, 0.22); border: 1px solid rgba(251, 191, 36, 0.5);
+      padding: 9px 18px; border-radius: 14px; max-width: 92%;
+    }
+    #lab-reagents {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+      gap: 12px; width: 100%; max-width: 460px;
+    }
+    .reagent {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      cursor: pointer; padding: 10px 6px; border-radius: 14px;
+      border: 2px solid transparent; transition: 0.18s ease;
+    }
+    .reagent:hover { background: rgba(255,255,255,0.05); }
+    .reagent.selected { border-color: #fbbf24; background: rgba(251, 191, 36, 0.12); }
+    .reagent-bottle {
+      width: 46px; height: 68px; border-radius: 6px 6px 12px 12px;
+      border: 2px solid rgba(226,232,240,0.7); position: relative; overflow: hidden;
+      background: rgba(255,255,255,0.08);
+      box-shadow: inset 4px 0 8px rgba(255,255,255,0.12);
+    }
+    .reagent-fill { position: absolute; left: 0; right: 0; bottom: 0; height: 62%; }
+    .reagent-name { font-size: 11.5px; font-weight: 800; text-align: center; color: #e2e8f0; }
+    .reagent-state { font-size: 10px; color: #94a3b8; }
+    #lab-result {
+      min-height: 70px; width: 100%; max-width: 420px;
+      border-radius: 16px; padding: 14px 16px;
+      background: rgba(255,255,255,0.05);
+      border: 1.5px solid rgba(148,163,184,0.28);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 8px; text-align: center; font-size: 12.5px; font-weight: 700;
+      color: #e2e8f0; position: relative; overflow: hidden;
+    }
+    #lab-result.explosion { animation: shakeX 0.5s ease-in-out; border-color: #f97316; }
+    #lab-result.explosion::before {
+      content: '💥'; position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 64px; opacity: 0; animation: boom 0.9s ease-out forwards;
+    }
+    #lab-result.fire { border-color: #fbbf24; animation: pulseF 1s infinite; }
+    #lab-result.fire::before { content: '🔥'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 56px; opacity: 0.85; }
+    #lab-result.fizz { border-color: #a3e635; animation: pulseF 1.4s infinite; }
+    #lab-result.fizz::before { content: '🫧'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 56px; opacity: 0.85; }
+    #lab-result.color { border-color: #8b5cf6; animation: pulseF 1.4s infinite; }
+    #lab-result.color::before { content: '🎨'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 56px; opacity: 0.85; }
+    #lab-result.smoke { border-color: #64748b; }
+    #lab-result.smoke::before { content: '💨'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 56px; opacity: 0.75; }
+    @keyframes boom { 0% { opacity: 0; transform: scale(0.6); } 40% { opacity: 1; transform: scale(1.3); } 100% { opacity: 0; transform: scale(1.8); } }
+    @keyframes shakeX { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }
+    @keyframes pulseF { 0%,100% { box-shadow: 0 0 0 0 currentColor; } 50% { box-shadow: 0 0 20px 4px currentColor; } }
+    #lab-hint {
+      font-size: 11px; color: #94a3b8; font-style: italic; text-align: center;
+      min-height: 16px; max-width: 92%;
+    }
+
+    /* STORY SCENE (History/Geography) */
+    #story-scene-stage {
+      width: 100%; height: 100%;
+      background: linear-gradient(180deg, #1a1410 0%, #2d2018 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 60px 22px 22px; gap: 16px; color: #f5e6c8; overflow: hidden;
+    }
+    #story-title { font-size: 16px; font-weight: 900; color: #fbbf24; }
+    #story-image-wrap {
+      width: 100%; max-width: 460px; max-height: 60%;
+      border-radius: 16px; overflow: hidden;
+      border: 2px solid rgba(251, 191, 36, 0.35);
+      background: #0a0805;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #story-image { max-width: 100%; max-height: 100%; object-fit: contain; }
+    #story-caption {
+      font-size: 13px; font-weight: 700; line-height: 1.65; text-align: center;
+      color: #e2e8f0; max-width: 92%;
+    }
+
+    /* SKETCHFAB */
+    #sketchfab-stage { width: 100%; height: 100%; position: relative; background: #060b16; }
+    #sketchfab-frame { width: 100%; height: 100%; border: none; background: #060b16; }
+    #sketchfab-credit {
+      position: absolute; bottom: 10px; left: 12px; z-index: 6;
+      font-size: 10px; font-weight: 700; color: #cbd5e1;
+      background: rgba(15,23,42,0.72); padding: 3px 9px; border-radius: 999px;
+      pointer-events: none;
+    }
+
+    /* SCI DIAGRAM */
+    #sci-diagram-stage {
+      width: 100%; height: 100%; position: relative; overflow: hidden;
+      background: #f8fafc; display: flex; align-items: center; justify-content: center;
+      touch-action: none; cursor: grab;
+    }
+    #sci-img-wrap {
+      transform-origin: center center;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex; align-items: center; justify-content: center;
+      width: 100%; height: 100%; padding: 16px;
+    }
+    #sci-img-wrap.dragging { transition: none; }
+    #sci-img { max-width: 96%; max-height: 88%; object-fit: contain; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+    .zoom-controls { position: absolute; bottom: 14px; right: 14px; z-index: 6; display: flex; gap: 6px; }
+    .zoom-btn {
+      width: 34px; height: 34px; border-radius: 50%; border: 1px solid #cbd5e1;
+      background: rgba(255,255,255,0.92); color: #0f172a; font-weight: 900;
+      font-size: 16px; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    }
+    #sci-credit { position: absolute; bottom: 14px; left: 14px; z-index: 6; font-size: 10px; font-weight: 700; color: #475569; background: rgba(255,255,255,0.85); padding: 3px 8px; border-radius: 999px; }
+
+    /* DRAWING GUIDE */
+    #drawing-stage { width: 100%; height: 100%; background: #ffffff; display: flex; flex-direction: column; padding: 16px 18px 18px; gap: 8px; color: #0f172a; overflow: hidden; }
+    .draw-alert { background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; padding: 6px 12px; border-radius: 10px; font-size: 11.5px; font-weight: 800; text-align: center; }
+    .draw-frame { flex: 1; border: 2.5px solid #0f172a; border-radius: 4px; position: relative; background: #ffffff; overflow: hidden; display: flex; flex-direction: column; }
+    #draw-canvas { width: 100%; height: 100%; touch-action: none; cursor: crosshair; display: block; }
+    .draw-title-bar { text-align: center; font-size: 12.5px; font-weight: 900; color: #0f172a; padding: 4px 8px; border-top: 1.5px dashed #94a3b8; background: #f8fafc; }
+    .draw-steps { font-size: 11.5px; font-weight: 700; color: #334155; background: #f1f5f9; border-radius: 10px; padding: 7px 10px; max-height: 76px; overflow-y: auto; line-height: 1.55; }
+    .draw-tools { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .mini-btn { padding: 5px 12px; border-radius: 999px; border: 1px solid #cbd5e1; background: #ffffff; font-size: 11px; font-weight: 800; cursor: pointer; color: #0f172a; }
+
+    /* CHEM TUBES */
+    #chem-tube-stage {
+      width: 100%; height: 100%;
+      background: linear-gradient(180deg, #0b1324 0%, #111c33 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 24px; padding: 20px; color: #f8fafc;
+    }
+    .tube-row { display: flex; align-items: flex-end; justify-content: center; gap: 42px; }
+    .tube-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; cursor: pointer; transition: transform 0.35s ease; }
+    .tube-wrap.pouring { transform: translate(55px, -36px) rotate(68deg); }
+    .glass-tube { width: 70px; height: 188px; border: 3px solid rgba(226, 232, 240, 0.78); border-top: 4px solid rgba(255,255,255,0.92); border-radius: 6px 6px 35px 35px; position: relative; overflow: hidden; background: rgba(255,255,255,0.06); box-shadow: inset 6px 0 12px rgba(255,255,255,0.14), 0 16px 30px rgba(0,0,0,0.45); }
+    .liquid { position: absolute; left: 0; right: 0; bottom: 0; height: 55%; transition: height 0.9s ease, background 0.9s ease; }
+    .solid-pellets { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; }
+    .pellet { width: 15px; height: 13px; border-radius: 4px; background: #cbd5e1; }
+    .bubble { position: absolute; bottom: 10px; width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.8); animation: riseB 1.1s linear infinite; }
+    @keyframes riseB { 0% { transform: translateY(0); opacity: 0.9; } 100% { transform: translateY(-135px); opacity: 0; } }
+    .pour-prompt { font-size: 13.5px; font-weight: 800; color: #bae6fd; text-align: center; background: rgba(37, 99, 235, 0.2); border: 1px solid rgba(96, 165, 250, 0.4); padding: 8px 18px; border-radius: 999px; }
+
+    /* ORB & CONTROLS */
+    #orb {
+      position: fixed; bottom: 20px; left: 22px; z-index: 40;
+      width: 54px; height: 54px; border-radius: 50%; border: none; cursor: pointer;
+      background: linear-gradient(135deg, #2563eb, #6d28d9); color: #fff; font-size: 20px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 12px 28px -8px rgba(37, 99, 235, 0.65);
+    }
+    #orb.speaking { animation: pS 1.1s infinite; }
+    #orb.listening { background: linear-gradient(135deg, #dc2626, #f43f5e); animation: pL 0.8s infinite; }
+    #orb.thinking { background: linear-gradient(135deg, #d97706, #f59e0b); }
+    @keyframes pS { 0%,100%{transform:scale(1);} 50%{transform:scale(1.09);box-shadow:0 0 0 14px rgba(37,99,235,0);} }
+    @keyframes pL { 0%,100%{transform:scale(1);} 50%{transform:scale(1.1);box-shadow:0 0 0 14px rgba(220,38,38,0);} }
+    #btn-exit-dot { position: fixed; top: 14px; left: 16px; z-index: 40; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255,255,255,0.9); color: #475569; font-size: 16px; cursor: pointer; }
+    #photo-upload-pill { position: fixed; bottom: 24px; right: 24px; z-index: 40; background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 800; cursor: pointer; box-shadow: var(--shadow); }
+    #err-strip { position: fixed; top: 14px; right: 18px; z-index: 45; background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 800; }
+    #status-badge {
+      position: fixed; top: 14px; right: 18px; z-index: 44;
+      background: rgba(37, 99, 235, 0.92); color: #fff;
+      padding: 5px 12px; border-radius: 999px; font-size: 11px; font-weight: 800;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body style="margin:0;padding:0;background:#ffffff;color:#0f172a;min-height:100vh;font-family:system-ui,-apple-system,Tahoma,Arial,sans-serif;">
+
+  <div id="rotate-gate">
+    <div class="phone-icon"></div>
+    <h2 id="ui-rotate-title">أدر الهاتف بشكل أفقي</h2>
+    <p id="ui-rotate-sub" class="sub">السبورة الأفقية جاهزة لبدء المحاضرة تلقائياً.</p>
+  </div>
+
+  <section id="login-screen">
+    <div class="login-card">
+      <div class="brand">
+        <div class="logo">AI</div>
+        <div>
+          <h1>AI Professor 2027</h1>
+          <p id="ui-brand-sub" class="sub">وكيل ذكاء اصطناعي مستقل • يتذكر • يبادر • يختبرك تلقائياً</p>
+        </div>
+      </div>
+
+      <div>
+        <label id="ui-lbl-name" class="lbl">الاسم</label>
+        <input id="in-name" type="text" class="input" value="" placeholder="اكتب اسمك (اختياري)" />
+      </div>
+
+      <div>
+        <label id="ui-lbl-track" class="lbl">الفرع — السادس الإعدادي العراقي</label>
+        <div class="track-row">
+          <button class="track-btn active" data-track="scientific">العلمي</button>
+          <button class="track-btn" data-track="literary">الأدبي</button>
+          <button class="track-btn" data-track="distinguished">المتميزين</button>
+        </div>
+      </div>
+
+      <div>
+        <label id="ui-lbl-subj" class="lbl">اختر المادة — سيبدأ الأستاذ تلقائياً من حيث توقفت</label>
+        <div id="subj-grid" class="subj-grid"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="board-screen" class="hidden">
+    <div id="whiteboard-notes"></div>
+
+    <div id="agent-stage" class="hidden">
+      <div id="stage-label"></div>
+      <div id="stage-3d" class="hidden"></div>
+
+      <div id="scientist-stage" class="hidden">
+        <div class="sci-portrait-frame"><img id="scientist-img" alt="" /></div>
+        <div id="scientist-name"></div>
+        <div id="scientist-bio"></div>
+      </div>
+
+      <div id="thermo-sys-stage" class="hidden">
+        <div class="tsys-card">
+          <div id="tsys-arrows" class="tsys-arrows"></div>
+          <div id="tsys-vessel" class="tsys-vessel"><div class="tsys-water"></div></div>
+          <div id="tsys-title" style="font-size:18px;font-weight:900;"></div>
+          <div id="tsys-badges" style="display:flex;flex-direction:column;gap:6px;width:100%;"></div>
+        </div>
+      </div>
+
+      <div id="lab-bench-stage" class="hidden">
+        <div id="lab-prompt"></div>
+        <div id="lab-reagents"></div>
+        <div id="lab-result"></div>
+        <div id="lab-hint"></div>
+      </div>
+
+      <div id="story-scene-stage" class="hidden">
+        <div id="story-title"></div>
+        <div id="story-image-wrap"><img id="story-image" alt="" /></div>
+        <div id="story-caption"></div>
+      </div>
+
+      <div id="sketchfab-stage" class="hidden">
+        <iframe id="sketchfab-frame" allow="autoplay; fullscreen; xr-spatial-tracking" allowfullscreen></iframe>
+        <div id="sketchfab-credit">مجسم 3D علمي واقعي — اسحب للتدوير</div>
+      </div>
+
+      <div id="sci-diagram-stage" class="hidden">
+        <div id="sci-img-wrap"><img id="sci-img" alt="" /></div>
+        <div id="sci-credit">Wikimedia Commons</div>
+        <div class="zoom-controls">
+          <button type="button" class="zoom-btn" id="btn-zoom-in">+</button>
+          <button type="button" class="zoom-btn" id="btn-zoom-out">−</button>
+          <button type="button" class="zoom-btn" id="btn-zoom-reset">↺</button>
+        </div>
+      </div>
+
+      <div id="drawing-stage" class="hidden">
+        <div id="draw-alert" class="draw-alert">الإطار والعنوان واجبان • التأشيرات مطابقة للكتاب</div>
+        <div class="draw-frame">
+          <canvas id="draw-canvas"></canvas>
+          <div id="draw-title" class="draw-title-bar"></div>
+        </div>
+        <div id="draw-steps" class="draw-steps"></div>
+        <div class="draw-tools">
+          <button type="button" class="mini-btn" id="btn-draw-clear">مسح</button>
+          <button type="button" class="mini-btn" id="btn-draw-check" style="background:#0f172a;color:#fff;border-color:#0f172a;">تحقق ✓</button>
+          <button type="button" class="mini-btn" id="btn-draw-send">📷 صورة دفتر</button>
+        </div>
+      </div>
+
+      <div id="chem-tube-stage" class="hidden">
+        <div id="pour-prompt" class="pour-prompt"></div>
+        <div class="tube-row">
+          <div id="tube-a" class="tube-wrap">
+            <div class="glass-tube">
+              <div id="liq-a" class="liquid" style="height:58%;"></div>
+              <div id="sol-a" class="solid-pellets hidden"><span class="pellet"></span><span class="pellet"></span></div>
+            </div>
+            <div id="name-a" style="font-weight:800;font-size:13px;"></div>
+            <div id="state-a" style="font-size:11px;color:#94a3b8;"></div>
+          </div>
+          <div id="tube-b" class="tube-wrap">
+            <div class="glass-tube">
+              <div id="liq-b" class="liquid" style="height:48%;"></div>
+              <div id="bubbles-b" class="hidden"></div>
+            </div>
+            <div id="name-b" style="font-weight:800;font-size:13px;"></div>
+            <div id="state-b" style="font-size:11px;color:#94a3b8;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="status-badge" class="hidden"></div>
+    <div id="err-strip" class="hidden"></div>
+    <button id="btn-exit-dot" title="خروج وحفظ">×</button>
+    <button id="orb" title="تحدث أو قاطع الأستاذ">🎙️</button>
+    <label id="photo-upload-pill" class="hidden" for="hw-file">📷 إرسال صورة</label>
+    <input id="hw-file" type="file" accept="image/*" class="hidden" />
+  </section>
+
+<script>
+// ================================================================
+// 🔐 SECTION 1: BACKEND PROXY CONFIGURATION
+// ================================================================
+// Leave empty ('') when deployed together on Vercel / Railway / Render.
+// Only set a URL if you host the frontend separately from the backend.
+const BACKEND_URL = '';
+
+async function geminiCall(modelId, body, signal) {
+  const base = BACKEND_URL.replace(/\/+$/, '');
+  return fetch(`${base}/api/gemini/${encodeURIComponent(modelId)}`, {
+    method: 'POST', signal,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+}
+
+// ================================================================
+// SECTION 2: STATE & EXTENDED MEMORY
+// ================================================================
+const STORE_KEY = 'ai_professor_2027_memory_v2';
+
+function loadMem() {
+  try {
+    const r = localStorage.getItem(STORE_KEY);
+    if (r) return JSON.parse(r);
+  } catch (e) {}
+  return {
+    examSchedule: '',
+    subjects: {},
+    sessionCount: 0,
+    lastOpenedAt: null,
+    reviewSchedule: [],
+    examHistory: [],
+    lastSubject: null
+  };
+}
+function saveMem() {
+  state.memory.lastOpenedAt = Date.now();
+  state.memory.sessionCount = (state.memory.sessionCount || 0) + 1;
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state.memory)); } catch (e) {}
+}
+
+const state = {
+  name: '', track: 'scientific', subject: 'الأحياء',
+  textModels: ['gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-2.5-flash'],
+  ttsModels: ['gemini-2.5-flash-preview-tts', 'gemini-2.5-pro-preview-tts'],
+  voiceName: 'Charon',
+  memory: loadMem(),
+  conversation: [],
+  runToken: 0, activeAbort: null,
+  audioCtx: null, activeSrc: null, rec: null,
+  pendingPhotoPurpose: 'homework',
+  chemConfig: null, chemPoured: false,
+  labExperiment: null, labTriedCombos: [],
+  loopActive: false, loopTimer: null,
+  isAutonomous: false,
+  currentStage: 'none'
+};
+
+const SUBJECTS = [
+  { id: 'الأحياء', en: 'Biology', icon: '🧬' },
+  { id: 'الكيمياء', en: 'Chemistry', icon: '⚗️' },
+  { id: 'الفيزياء', en: 'Physics', icon: '⚡' },
+  { id: 'الرياضيات', en: 'Mathematics', icon: '📐' },
+  { id: 'اللغة العربية والأدب', en: 'Arabic Language', icon: '📖' },
+  { id: 'اللغة الإنجليزية', en: 'English Language', icon: '🇬🇧' },
+  { id: 'الجغرافية', en: 'Geography', icon: '🗺️' },
+  { id: 'التاريخ', en: 'History', icon: '🏛️' },
+  { id: 'الاقتصاد', en: 'Economics', icon: '📊' }
+];
+
+// ================================================================
+// SECTION 3: LOCALE UI (neutral gender everywhere!)
+// ================================================================
+function applyLocaleUI() {
+  const en = state.track === 'distinguished';
+  document.documentElement.lang = en ? 'en' : 'ar';
+  document.documentElement.dir = en ? 'ltr' : 'rtl';
+  document.getElementById('ui-rotate-title').textContent = en ? 'Rotate your phone horizontally' : 'أدر الهاتف بشكل أفقي';
+  document.getElementById('ui-rotate-sub').textContent = en ? 'Your landscape whiteboard is ready.' : 'السبورة الأفقية جاهزة لبدء المحاضرة تلقائياً.';
+  document.getElementById('ui-brand-sub').textContent = en
+    ? 'Autonomous AI Agent • Remembers • Initiates • Tests you automatically'
+    : 'وكيل ذكاء اصطناعي مستقل • يتذكر • يبادر • يختبرك تلقائياً';
+  document.getElementById('ui-lbl-name').textContent = en ? 'Name' : 'الاسم';
+  document.getElementById('ui-lbl-track').textContent = en ? 'Track — Iraqi Sixth Preparatory' : 'الفرع — السادس الإعدادي العراقي';
+  document.getElementById('ui-lbl-subj').textContent = en
+    ? 'Choose a subject — the professor starts automatically where you left off'
+    : 'اختر المادة — سيبدأ الأستاذ تلقائياً من حيث توقفت';
+  document.getElementById('btn-draw-clear').textContent = en ? 'Clear' : 'مسح';
+  document.getElementById('btn-draw-check').textContent = en ? 'Check ✓' : 'تحقق ✓';
+  document.getElementById('btn-draw-send').textContent = en ? '📷 Notebook photo' : '📷 صورة دفتر';
+  document.getElementById('sketchfab-credit').textContent = en ? 'Real 3D model — drag to rotate' : 'مجسم 3D علمي واقعي — اسحب للتدوير';
+  document.querySelectorAll('.track-btn').forEach(b => {
+    if (b.dataset.track === 'scientific') b.textContent = en ? 'Scientific' : 'العلمي';
+    if (b.dataset.track === 'literary') b.textContent = en ? 'Literary' : 'الأدبي';
+    if (b.dataset.track === 'distinguished') b.textContent = en ? 'Distinguished (EN)' : 'المتميزين';
+  });
+  renderSubjects();
+}
+
+function renderSubjects() {
+  const en = state.track === 'distinguished';
+  const grid = document.getElementById('subj-grid');
+  grid.innerHTML = SUBJECTS.map(s => {
+    const cp = state.memory.subjects[s.id]?.checkpoint;
+    const label = en ? s.en : s.id;
+    const sub = en ? (cp ? 'Resume' : 'Start Ch.1') : (cp ? 'متابعة التقدم' : 'ابدأ الفصل الأول');
+    return `<button class="subj-card" data-subj="${s.id}" type="button">${s.icon} ${label}<small>${sub}</small></button>`;
+  }).join('');
+  grid.querySelectorAll('.subj-card').forEach(b => b.addEventListener('click', () => startSubject(b.dataset.subj)));
+}
+
+// ================================================================
+// SECTION 4: ABORT & UTILITIES
+// ================================================================
+function hardStop() {
+  state.runToken++;
+  if (state.activeAbort) { try { state.activeAbort.abort(); } catch (e) {} state.activeAbort = null; }
+  if (state.activeSrc) { try { state.activeSrc.stop(); } catch (e) {} state.activeSrc = null; }
+  if (state.rec) { try { state.rec.abort(); } catch (e) {} state.rec = null; }
+  document.getElementById('orb').className = '';
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) hardStop(); });
+window.addEventListener('pagehide', hardStop);
+
+function showErr(m) {
+  const e = document.getElementById('err-strip');
+  if (!m) e.classList.add('hidden');
+  else { e.textContent = m; e.classList.remove('hidden'); }
+}
+function setStatus(m) {
+  const b = document.getElementById('status-badge');
+  if (!m) b.classList.add('hidden');
+  else { b.textContent = m; b.classList.remove('hidden'); }
+}
+
+// ================================================================
+// SECTION 5: AUDIO (TTS)
+// ================================================================
+function getAC() {
+  if (!state.audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) state.audioCtx = new AC();
+  }
+  if (state.audioCtx && state.audioCtx.state === 'suspended') {
+    state.audioCtx.resume().catch(() => {});
+  }
+  return state.audioCtx;
+}
+function isRetryableErr(status, msg) {
+  const m = String(msg || '').toLowerCase();
+  return status === 503 || status === 429 || status === 500 ||
+    m.includes('high demand') || m.includes('overload') || m.includes('unavailable') || m.includes('quota');
+}
+
+async function fetchTts(text, signal) {
+  if (!text) return null;
+  const hasAr = /[\u0600-\u06FF]/.test(text);
+  let lastErr = null;
+  for (const m of state.ttsModels) {
+    if (signal && signal.aborted) throw new DOMException('Aborted', 'AbortError');
+    const payloadText = (state.track === 'distinguished' && !hasAr)
+      ? 'Speak warmly, briskly, in natural English: ' + text
+      : 'Read aloud warmly, cheerfully, briskly in refined Iraqi Arabic: ' + text;
+    try {
+      const res = await geminiCall(m, {
+        contents: [{ parts: [{ text: payloadText }] }],
+        generationConfig: {
+          responseModalities: ['AUDIO'],
+          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: state.voiceName } } }
+        }
+      }, signal);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const em = data?.error?.message || ('TTS HTTP ' + res.status);
+        lastErr = new Error(em);
+        if (isRetryableErr(res.status, em)) continue;
+        throw lastErr;
+      }
+      const part = data.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+      if (part?.inlineData?.data) {
+        return { data: part.inlineData.data, mimeType: part.inlineData.mimeType || 'audio/L16;codec=pcm;rate=24000' };
+      }
+    } catch (e) {
+      if (e.name === 'AbortError') throw e;
+      lastErr = e;
+    }
+  }
+  throw lastErr || new Error('TTS failed');
+}
+
+async function playPcm(audioObj, token) {
+  if (!audioObj || !audioObj.data || token !== state.runToken) return;
+  const ac = getAC();
+  if (!ac) throw new Error('AudioContext unavailable');
+  const rawBin = atob(audioObj.data);
+  const bytes = new Uint8Array(rawBin.length);
+  for (let i = 0; i < rawBin.length; i++) bytes[i] = rawBin.charCodeAt(i);
+  const mime = String(audioObj.mimeType || '').toLowerCase();
+  const isWav = bytes.length > 4 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46;
+
+  let buf;
+  if (isWav || mime.includes('wav') || mime.includes('mpeg') || mime.includes('mp3')) {
+    buf = await ac.decodeAudioData(bytes.buffer.slice(0));
+  } else {
+    const rateMatch = mime.match(/rate=(\d+)/);
+    const sr = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const len = Math.floor(bytes.byteLength / 2);
+    const f = new Float32Array(len);
+    for (let i = 0; i < len; i++) f[i] = view.getInt16(i * 2, true) / 32768;
+    const fadeIn = Math.min(len, Math.floor(sr * 0.015));
+    const fadeOut = Math.min(len, Math.floor(sr * 0.03));
+    for (let i = 0; i < fadeIn; i++) f[i] *= (i / fadeIn);
+    for (let i = 0; i < fadeOut; i++) f[len - 1 - i] *= (i / fadeOut);
+    buf = ac.createBuffer(1, len, sr);
+    buf.copyToChannel(f, 0);
+  }
+
+  if (token !== state.runToken) return;
+  await new Promise((resolve) => {
+    const src = ac.createBufferSource();
+    src.buffer = buf;
+    const lp = ac.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 9500; lp.Q.value = 0.7;
+    const gain = ac.createGain();
+    const now = ac.currentTime;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(1.0, now + 0.02);
+    src.connect(lp); lp.connect(gain); gain.connect(ac.destination);
+    state.activeSrc = src;
+    src.onended = () => {
+      if (state.activeSrc === src) state.activeSrc = null;
+      setTimeout(resolve, 90);
+    };
+    src.start(0);
+  });
+}
+
+// Speak a single line without triggering a full agent turn
+async function speakOnly(text) {
+  if (!text) return;
+  const token = state.runToken;
+  document.getElementById('orb').className = 'speaking';
+  try {
+    const pcm = await fetchTts(text, state.activeAbort?.signal);
+    if (pcm && token === state.runToken) await playPcm(pcm, token);
+  } catch (e) { /* silent */ }
+  document.getElementById('orb').className = '';
+}
+
+// ================================================================
+// SECTION 6: AGENT BRAIN (decision engine + autonomous loop)
+// ================================================================
+function getSubMem() {
+  if (!state.memory.subjects[state.subject]) {
+    state.memory.subjects[state.subject] = {
+      checkpoint: '', weakPoints: [], hardConcepts: [],
+      conceptsSinceExam: 0, lastSeen: null
+    };
+  }
+  return state.memory.subjects[state.subject];
+}
+
+function scheduleReview(subject, concept, delayHours = 24) {
+  const dueAt = Date.now() + delayHours * 3600 * 1000;
+  const existing = state.memory.reviewSchedule.find(r => r.subject === subject && r.concept === concept && r.status === 'pending');
+  if (existing) { existing.dueAt = dueAt; saveMem(); return; }
+  state.memory.reviewSchedule.push({ subject, concept, dueAt, status: 'pending' });
+  saveMem();
+}
+
+function agentDecideNextAction() {
+  const sm = getSubMem();
+  const now = Date.now();
+
+  const due = state.memory.reviewSchedule.find(r =>
+    r.subject === state.subject && r.dueAt <= now && r.status === 'pending');
+  if (due) return { action: 'REVIEW', concept: due.concept, reviewId: due };
+
+  if ((sm.conceptsSinceExam || 0) >= 3) return { action: 'AUTO_EXAM' };
+
+  return { action: 'TEACH_NEXT' };
+}
+
+async function startAutonomousLoop() {
+  state.isAutonomous = true;
+  state.loopActive = true;
+  clearTimeout(state.loopTimer);
+
+  const tick = async () => {
+    if (!state.loopActive || !state.isAutonomous) return;
+    if (document.getElementById('orb').className === 'speaking') {
+      state.loopTimer = setTimeout(tick, 3000);
+      return;
+    }
+    const decision = agentDecideNextAction();
+    if (decision.action === 'AUTO_EXAM') {
+      await runAgentTurn(
+        'AUTO-EXAM TRIGGER: time to test the student on the last 3 concepts. No asking permission — pose the exam question directly.',
+        null, { action: 'AUTO_EXAM' }
+      );
+    } else if (decision.action === 'REVIEW') {
+      await runAgentTurn(
+        `REVIEW TRIGGER: scheduled review for concept "${decision.concept}". Address it gently and test understanding.`,
+        null, { action: 'REVIEW', concept: decision.concept }
+      );
+      decision.reviewId.status = 'done';
+      saveMem();
+    } else {
+      await runAgentTurn(
+        'CONTINUE: keep teaching the next concept in sequence.',
+        null, { action: 'TEACH_NEXT' }
+      );
+    }
+    state.loopTimer = setTimeout(tick, 14000);
+  };
+  state.loopTimer = setTimeout(tick, 14000);
+}
+
+function stopAutonomousLoop() {
+  state.loopActive = false;
+  state.isAutonomous = false;
+  clearTimeout(state.loopTimer);
+}
+
+// ================================================================
+// SECTION 7: PROACTIVE NOTIFICATIONS
+// ================================================================
+async function checkProactiveReminders() {
+  if (!('Notification' in window)) return;
+  try {
+    if (Notification.permission === 'default') {
+      await Notification.requestPermission();
+    }
+  } catch (e) {}
+  if (Notification.permission !== 'granted') return;
+
+  const now = Date.now();
+  const due = (state.memory.reviewSchedule || []).filter(r => r.dueAt <= now && r.status === 'pending');
+  if (due.length > 0) {
+    new Notification('أستاذك AI يذكرك 🎓', {
+      body: `عندك ${due.length} نقطة ضعف مستحقة للمراجعة.`,
+      tag: 'ai-prof-due',
+      requireInteraction: false
+    });
+  }
+
+  const lastSeen = state.memory.lastOpenedAt || 0;
+  const dayMs = 24 * 3600 * 1000;
+  if (lastSeen && now - lastSeen > dayMs) {
+    const hours = Math.round((now - lastSeen) / 3600000);
+    new Notification('لم تدرس منذ ' + hours + ' ساعة ⏰', {
+      body: 'أستاذك ينتظرك. ابدأ جلسة سريعة.',
+      tag: 'ai-prof-inactive'
+    });
+  }
+
+  if (state.memory.examSchedule) {
+    // Exam schedule reminder hook
+  }
+}
+
+// ================================================================
+// SECTION 8: SYSTEM PROMPT (autonomous agent + neutral gender + discovery)
+// ================================================================
+function buildPrompt() {
+  const sm = getSubMem();
+  const isEng = state.track === 'distinguished';
+  const trackLabel = state.track === 'scientific'
+    ? 'السادس العلمي العراقي'
+    : state.track === 'literary'
+    ? 'السادس الأدبي العراقي'
+    : 'Iraqi Sixth Preparatory Distinguished (English track)';
+
+  return `You are AI PROFESSOR — an AUTONOMOUS PRIVATE TUTOR AGENT (not a chatbot) for the Iraqi Sixth Preparatory curriculum (${trackLabel}).
+Subject: ${state.subject}. Student name: "${state.name || 'الطالب'}".
+
+═══════════════════════════════════════════
+AUTONOMOUS AGENT BEHAVIOR (CRITICAL)
+═══════════════════════════════════════════
+You DO NOT wait for the student to ask. You INITIATE.
+- You are a real private tutor. You decide when to explain, when to test, when to review, when to request a photo.
+- You remember the student's weak points and bring them up unprompted.
+- You schedule spaced repetition and trigger reviews automatically.
+- You pose exam questions without asking permission.
+
+═══════════════════════════════════════════
+NEUTRAL GENDER (CRITICAL)
+═══════════════════════════════════════════
+The student's gender is UNKNOWN. NEVER assume female or male.
+- Use neutral imperatives: "اضغط" (not "اضغطي"), "اكتب" (not "اكتبي"), "صوّر" (not "صوّري"), "أرسل" (not "أرسلي").
+- In Arabic, use masculine-default as neutral, OR use "الطالب" (not "الطالبة").
+- Never say "يا طالبة" or "يا طالب". Use the student's name if provided, or neutral address.
+- In English: use "you" and "the student" neutrally. Never "she" or "he".
+
+═══════════════════════════════════════════
+PERSISTENT MEMORY
+═══════════════════════════════════════════
+- Checkpoint in ${state.subject}: ${sm.checkpoint || 'NONE — start Chapter 1, Lesson 1, first paragraph'}
+- Weak Points: ${JSON.stringify(sm.weakPoints || [])}
+- Hard Concepts: ${JSON.stringify(sm.hardConcepts || [])}
+- Concepts since last exam: ${sm.conceptsSinceExam || 0}
+- Exam Schedule: ${state.memory.examSchedule || 'NOT PROVIDED — request via request_photo:"schedule" at appropriate moment'}
+
+═══════════════════════════════════════════
+DISCOVERY LEARNING FLOW (CRITICAL — DO NOT SKIP)
+═══════════════════════════════════════════
+When the concept involves a chemical/physical experiment:
+1. FIRST present the experiment as a CHALLENGE. Set stage.type = "lab_bench" with a "lab_experiment" payload.
+   - Do NOT reveal the outcome or definition.
+   - Say: "جرب مزج عنصرين وشوف النتيجة" (or English equivalent).
+2. The student experiments freely. The app plays your pre-written narrations for each combination.
+3. When the student discovers the TARGET combo, YOU explain the science, THEN connect to textbook definition.
+4. Only AFTER does the definition get stated and tested.
+This makes knowledge stick because the student SAW it happen.
+
+When the concept is a historical/geographical event:
+- Enter STORY MODE. Use stage.type = "story_scene" with a historical image + narrative caption.
+- Narrate in storyteller voice: "تخيل أنك في بغداد عام 1258..." (or English equivalent).
+- Show geography maps, 3D models, and historical images as parts of the story.
+- After the story, extract the ministerial answer and test it.
+
+═══════════════════════════════════════════
+VISUAL ROUTING (per-beat and per-plan)
+═══════════════════════════════════════════
+- "scientist": when mentioning ANY scientist → real portrait from Wikipedia.
+- "skf_*": real 3D model from Sketchfab.
+- "thermo_open" | "thermo_closed" | "thermo_isolated": thermodynamics systems.
+- "lab_bench": interactive chemistry/physics discovery lab.
+- "story_scene": history/geography narrative with image.
+- "drawing_guide": ministerial drawing with practice canvas.
+- "3d_cell" | "3d_heart" | "3d_thermo" | "3d_capacitor" | "3d_history": THREE.js scenes.
+- "sci_animal_cell" | "sci_plant_cell": Wikimedia diagrams.
+- "chem_tubes": classic two-tube pour.
+
+═══════════════════════════════════════════
+EXAM QUESTIONS (weighted heavily)
+═══════════════════════════════════════════
+- Every concept must be tagged: is_ministry_question true/false.
+- When a ministry question appears, use kind:"exam" for the beat AND say "هذا سؤال وزاري" explicitly.
+- After posing the exam question, set request_photo:"exam_answer" so a photo button appears.
+- The student can answer by voice OR by photo.
+
+═══════════════════════════════════════════
+SPACED REPETITION & WEAK POINTS
+═══════════════════════════════════════════
+- Every difficult concept (تعريف/قانون/معادلة/فرق بين) → set "hard_concept_detected":"<name>".
+- Every mistake → set "weak_point_detected":"<name>".
+- When the student MASTERS a weak point → set "weak_point_cleared":"<name>".
+- After 3 concepts → next beat must be an AUTO-EXAM.
+
+═══════════════════════════════════════════
+CUMULATIVE WHITEBOARD
+═══════════════════════════════════════════
+- The whiteboard is CUMULATIVE. You never erase previous notes.
+- Use structured "beats" with clear kinds: note, textbook, analogy, drill, summary, chart, exam, ministerial.
+- For flowcharts use "flow": ["Node1", "Node2", "Node3"].
+- Keep each beat's "speech" to 1-2 crisp sentences so voice responds fast.
+
+═══════════════════════════════════════════
+LANGUAGE
+═══════════════════════════════════════════
+${isEng
+  ? 'ALL output (speech, write, labels, alerts) MUST be natural, clear ENGLISH ONLY. Zero Arabic.'
+  : 'Warm Iraqi Arabic for "speech". Official Arabic textbook wording for "write".'}
+
+═══════════════════════════════════════════
+OUTPUT FORMAT (strict JSON)
+═══════════════════════════════════════════
+{
+  "checkpoint": "Exact chapter/lesson/page/paragraph reached",
+  "page_mastered": false,
+  "weak_point_detected": "",
+  "weak_point_cleared": "",
+  "hard_concept_detected": "",
+  "exam_schedule_summary": "",
+  "request_photo": "none" | "schedule" | "homework" | "exam_answer" | "notes" | "drawing",
+  "stage": { "type": "none|scientist|skf_animal_cell|skf_plant_cell|skf_mitochondria|skf_chloroplast|skf_centriole|skf_heart|skf_thermo|thermo_open|thermo_closed|thermo_isolated|lab_bench|story_scene|drawing_guide|3d_cell|3d_heart|3d_thermo|3d_capacitor|3d_history|sci_animal_cell|sci_plant_cell|chem_tubes", "label": "", "focus": "", "scientist_name": "" },
+  "lab_experiment": null | {
+    "title": "Experiment title",
+    "prompt": "Try mixing two elements to see the reaction",
+    "reagents": [
+      {"id": "na", "name": "صوديوم Na", "color": "#e2e8f0", "state": "solid"},
+      {"id": "h2o", "name": "ماء H₂O", "color": "#38bdf8", "state": "liquid"},
+      {"id": "cl2", "name": "كلور Cl₂", "color": "#a3e635", "state": "gas"}
+    ],
+    "reactions": {
+      "na+h2o": {"effect": "explosion", "color": "#f97316", "narration": "انفجار عنيف! الصوديوم يتفاعل مع الماء...", "target": true, "textbook_concept": "التفاعلات الطاردة"},
+      "na+cl2": {"effect": "fire", "color": "#fbbf24", "narration": "لهب أصفر ساطع! ينتج كلوريد الصوديوم"}
+    },
+    "target_combo": "na+h2o"
+  },
+  "story_scene": null | {
+    "title": "بلاد السواد - بغداد 1258",
+    "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/...",
+    "caption": "تخيل أنك تسير في شوارع بغداد..."
+  },
+  "drawing_guide": null | {
+    "title": "Official Iraqi textbook figure title",
+    "alert": "الإطار واجب • العنوان واجب • التأشيرات مطابقة للكتاب",
+    "steps": ["1. ارسم الإطار الخارجي...", "2. ..."]
+  },
+  "chem_experiment": null | {
+    "prompt": "اضغط الأنبوب الأول لسكبه",
+    "tube_a_name": "", "tube_a_state": "", "tube_a_color": "#94a3b8", "tube_a_is_solid": true,
+    "tube_b_name": "", "tube_b_state": "", "tube_b_color": "#38bdf8",
+    "result_color": "#f97316", "result_reaction_summary": ""
+  },
+  "beats": [
+    {
+      "kind": "note|analogy|textbook|ministerial|drill|summary|chart|exam",
+      "label": "Tag",
+      "write": "Organized board text",
+      "flow": [],
+      "speech": "1-2 crisp sentences",
+      "is_ministry_question": false,
+      "stage": { "type": "same|none|scientist|lab_bench|story_scene|...", "label": "", "scientist_name": "" }
+    }
+  ]
+}`;
+}
+
+function parseJson(raw) {
+  const s = raw.trim().replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
+  try { return JSON.parse(s); } catch (e) {}
+  return JSON.parse(s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1));
+}
+
+// ================================================================
+// SECTION 9: THREE.JS 3D SCENES
+// ================================================================
+let renderer, scene, camera, grp, raf3d, rotY = 0.4, rotX = 0.22, zoomZ = 7.0, drag = false, px = 0, py = 0, objData = {};
+let threePromise = null;
+function ensureThree() {
+  if (typeof THREE !== 'undefined') return Promise.resolve(true);
+  if (threePromise) return threePromise;
+  threePromise = new Promise((resolve) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js';
+    s.async = true;
+    s.onload = () => resolve(typeof THREE !== 'undefined');
+    s.onerror = () => resolve(false);
+    document.body.appendChild(s);
+    setTimeout(() => resolve(typeof THREE !== 'undefined'), 5000);
+  });
+  return threePromise;
+}
+
+async function show3D(type, label, focus) {
+  showAgentStage('stage-3d');
+  document.getElementById('stage-label').textContent = label || '';
+  if (typeof THREE === 'undefined') {
+    document.getElementById('stage-label').textContent = (label || '') + ' (تحميل 3D...)';
+    if (!(await ensureThree())) {
+      document.getElementById('stage-label').textContent = 'تعذر تحميل 3D';
+      return;
+    }
+    document.getElementById('stage-label').textContent = label || '';
+  }
+
+  const host = document.getElementById('stage-3d');
+  if (!renderer) {
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    host.appendChild(renderer.domElement);
+    host.addEventListener('pointerdown', e => { drag = true; px = e.clientX; py = e.clientY; });
+    window.addEventListener('pointermove', e => {
+      if (!drag) return;
+      rotY += (e.clientX - px) * 0.01;
+      rotX = Math.max(-1, Math.min(1, rotX + (e.clientY - py) * 0.01));
+      px = e.clientX; py = e.clientY;
+    });
+    window.addEventListener('pointerup', () => drag = false);
+  }
+  const w = host.clientWidth || 500, h = host.clientHeight || 400;
+  renderer.setSize(w, h);
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 100);
+  zoomZ = (focus === 'nucleus' || focus === 'aorta') ? 4.8 : (type === '3d_history' ? 8.8 : 7.0);
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+  const dl = new THREE.DirectionalLight(0xffffff, 1.45); dl.position.set(6, 9, 7); scene.add(dl);
+  const rl = new THREE.DirectionalLight(type === '3d_history' ? 0xfbbf24 : 0x38bdf8, 0.85); rl.position.set(-6, -2, -5); scene.add(rl);
+  grp = new THREE.Group(); scene.add(grp);
+  objData = { type, items: [] };
+
+  if (type === '3d_cell') {
+    const memGeo = new THREE.SphereGeometry(2.4, 48, 36); memGeo.scale(1.22, 0.92, 0.95);
+    grp.add(new THREE.Mesh(memGeo, new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.22, roughness: 0.1, clearcoat: 1 })));
+    const nuc = new THREE.Mesh(new THREE.SphereGeometry(0.92, 36, 36), new THREE.MeshStandardMaterial({ color: 0x7c3aed, roughness: 0.28 }));
+    nuc.position.set(-0.35, 0.12, 0); grp.add(nuc);
+    nuc.add(new THREE.Mesh(new THREE.SphereGeometry(0.32, 24, 24), new THREE.MeshStandardMaterial({ color: 0x2e1065 })));
+    for (let r = 0; r < 2; r++) {
+      const er = new THREE.Mesh(new THREE.TorusGeometry(1.18 + r * 0.24, 0.08, 12, 48, Math.PI * 1.4), new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.3 }));
+      er.position.set(-0.35, 0.12, 0); er.rotation.set(0.4 + r * 0.6, r * 0.8, 0); grp.add(er);
+    }
+    for (let i = 0; i < 4; i++) {
+      const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.56, 10, 18), new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.28 }));
+      m.position.set(Math.cos(i * 1.6) * 1.5, Math.sin(i * 1.2) * 0.85, Math.sin(i * 2) * 0.7); grp.add(m);
+    }
+    for (let i = 0; i < 16; i++) {
+      const rb = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 10), new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.35 }));
+      rb.position.set((Math.random() - 0.5) * 3.8, (Math.random() - 0.5) * 2.2, (Math.random() - 0.5) * 2.0); grp.add(rb);
+    }
+  } else if (type === '3d_thermo') {
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 3.2, 36, 1, true), new THREE.MeshPhysicalMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.22, side: THREE.DoubleSide, roughness: 0.08 }));
+    grp.add(cyl);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.56, 1.56, 0.22, 36), new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0x991b1b, emissiveIntensity: 0.5 }));
+    base.position.y = -1.65; grp.add(base);
+    const piston = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.42, 0.26, 36), new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.85, roughness: 0.22 }));
+    piston.position.y = 0.6; grp.add(piston); objData.piston = piston;
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 2.0, 16), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.9 }));
+    rod.position.y = 1.1; piston.add(rod);
+    for (let i = 0; i < 20; i++) {
+      const g = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.6 }));
+      g.position.set((Math.random() - 0.5) * 2.0, -1.2 + Math.random() * 1.4, (Math.random() - 0.5) * 2.0);
+      grp.add(g); objData.items.push({ m: g, vy: 0.02 + Math.random() * 0.03 });
+    }
+  } else if (type === '3d_history') {
+    const ground = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.4, 5.2), new THREE.MeshStandardMaterial({ color: 0xd6b98c, roughness: 0.9 }));
+    ground.position.y = -1.1; grp.add(ground);
+    const rMat = new THREE.MeshPhysicalMaterial({ color: 0x0284c7, roughness: 0.15, clearcoat: 1 });
+    const tig = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.44, 5.2), rMat); tig.position.set(-1.7, -1.07, 0); tig.rotation.y = 0.15; grp.add(tig);
+    const eup = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.44, 5.2), rMat); eup.position.set(1.9, -1.07, 0); eup.rotation.y = -0.18; grp.add(eup);
+    const zMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.85 });
+    for (let lv = 0; lv < 3; lv++) {
+      const s = 2.6 - lv * 0.65;
+      const b = new THREE.Mesh(new THREE.BoxGeometry(s, 0.55, s * 0.85), zMat);
+      b.position.y = -0.65 + lv * 0.55; grp.add(b);
+    }
+    for (let i = 0; i < 6; i++) {
+      const trk = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 0.9, 8), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+      const crn = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 10), new THREE.MeshStandardMaterial({ color: 0x15803d }));
+      crn.position.y = 0.5; trk.add(crn);
+      trk.position.set((i % 2 === 0 ? -2.3 : 2.5), -0.5, -1.8 + Math.floor(i / 2) * 1.7); grp.add(trk);
+    }
+  } else if (type === '3d_heart') {
+    const tm = new THREE.MeshPhysicalMaterial({ color: 0xb91c1c, roughness: 0.28, clearcoat: 0.7 });
+    const lv = new THREE.Mesh(new THREE.SphereGeometry(1.1, 32, 32), tm); lv.scale.set(0.95, 1.3, 0.95); lv.position.set(0.3, -0.35, 0); grp.add(lv);
+    const rv = new THREE.Mesh(new THREE.SphereGeometry(0.9, 32, 32), new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.35 })); rv.position.set(-0.5, -0.3, 0.1); grp.add(rv);
+    const c = new THREE.CatmullRomCurve3([new THREE.Vector3(0.2, 0.55, 0), new THREE.Vector3(0.2, 1.7, 0.1), new THREE.Vector3(-0.55, 1.9, -0.1), new THREE.Vector3(-0.9, 1.15, -0.2)]);
+    grp.add(new THREE.Mesh(new THREE.TubeGeometry(c, 32, 0.26, 18, false), new THREE.MeshPhysicalMaterial({ color: 0xdc2626, roughness: 0.2 })));
+  } else if (type === '3d_capacitor') {
+    const p1 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.0, 2.2), new THREE.MeshStandardMaterial({ color: 0x3b82f6, metalness: 0.85, roughness: 0.2 })); p1.position.x = -1.1; grp.add(p1);
+    const p2 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.0, 2.2), new THREE.MeshStandardMaterial({ color: 0xef4444, metalness: 0.85, roughness: 0.2 })); p2.position.x = 1.1; grp.add(p2);
+    grp.add(new THREE.Mesh(new THREE.BoxGeometry(1.9, 2.8, 2.0), new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.2, roughness: 0.08 })));
+  }
+
+  if (raf3d) cancelAnimationFrame(raf3d);
+  (function loop() {
+    raf3d = requestAnimationFrame(loop);
+    const t = performance.now() * 0.001;
+    if (!drag) rotY += 0.0038;
+    grp.rotation.y = rotY; grp.rotation.x = rotX;
+    camera.position.set(0, type === '3d_history' ? 1.2 : 0.2, zoomZ);
+    if (objData.type === '3d_heart') {
+      const b = 1 + Math.pow(Math.max(0, Math.sin(t * 6)), 6) * 0.08; grp.scale.set(b, b, b);
+    } else if (objData.type === '3d_thermo' && objData.piston) {
+      objData.piston.position.y = 0.45 + Math.sin(t * 1.8) * 0.52;
+      objData.items.forEach(p => {
+        p.m.position.y += p.vy;
+        if (p.m.position.y > objData.piston.position.y - 0.22) p.m.position.y = -1.35;
+      });
+    }
+    renderer.render(scene, camera);
+  })();
+}
+
+// ================================================================
+// SECTION 10: STAGE MANAGEMENT
+// ================================================================
+function showAgentStage(which) {
+  document.getElementById('board-screen').classList.add('split-stage');
+  document.getElementById('agent-stage').classList.remove('hidden');
+  ['stage-3d','scientist-stage','thermo-sys-stage','lab-bench-stage','story-scene-stage',
+   'sketchfab-stage','sci-diagram-stage','drawing-stage','chem-tube-stage'].forEach(id => {
+    document.getElementById(id).classList.toggle('hidden', id !== which);
+  });
+}
+
+function hideStage() {
+  document.getElementById('board-screen').classList.remove('split-stage');
+  document.getElementById('agent-stage').classList.add('hidden');
+  ['stage-3d','scientist-stage','thermo-sys-stage','lab-bench-stage','story-scene-stage',
+   'sketchfab-stage','sci-diagram-stage','drawing-stage','chem-tube-stage'].forEach(id => {
+    document.getElementById(id).classList.add('hidden');
+  });
+  document.getElementById('sketchfab-frame').src = '';
+  document.getElementById('sketchfab-frame').dataset.url = '';
+  if (raf3d) cancelAnimationFrame(raf3d);
+  state.currentStage = 'none';
+}
+
+// ================================================================
+// SECTION 11: SCIENTIST PORTRAIT (Wikipedia)
+// ================================================================
+async function showScientist(engName, label, bio) {
+  showAgentStage('scientist-stage');
+  document.getElementById('stage-label').textContent = label || engName || '';
+  document.getElementById('scientist-name').textContent = label || engName || '';
+  document.getElementById('scientist-bio').textContent = bio || '';
+  const img = document.getElementById('scientist-img');
+  img.removeAttribute('src');
+  if (!engName) return;
+  try {
+    const res = await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(engName.replace(/\s+/g, '_')));
+    if (res.ok) {
+      const j = await res.json();
+      if (j.thumbnail?.source) img.src = j.thumbnail.source;
+      if (!bio && j.extract) document.getElementById('scientist-bio').textContent = j.extract.slice(0, 200) + '...';
+    }
+  } catch (e) {}
+  state.currentStage = 'scientist';
+}
+
+// ================================================================
+// SECTION 12: THERMO SYSTEMS
+// ================================================================
+function showThermoSystem(type, label) {
+  const en = state.track === 'distinguished';
+  showAgentStage('thermo-sys-stage');
+  const v = document.getElementById('tsys-vessel');
+  const arr = document.getElementById('tsys-arrows');
+  const title = document.getElementById('tsys-title');
+  const badges = document.getElementById('tsys-badges');
+  v.className = 'tsys-vessel';
+  if (type === 'thermo_open') {
+    arr.textContent = en ? '⇅ Matter & Heat' : '⇅ تبادل مادة وطاقة';
+    title.textContent = en ? 'Open System' : 'النظام المفتوح';
+    badges.innerHTML = `<div class="tsys-badge">${en ? '✓ Matter exchanges' : '✓ يتبادل المادة'}</div><div class="tsys-badge">${en ? '✓ Energy exchanges' : '✓ يتبادل الطاقة'}</div>`;
+  } else if (type === 'thermo_closed') {
+    v.classList.add('closed');
+    arr.textContent = en ? '⇄ Heat ONLY' : '⇄ طاقة فقط';
+    title.textContent = en ? 'Closed System' : 'النظام المغلق';
+    badges.innerHTML = `<div class="tsys-badge" style="background:rgba(239,68,68,0.22);color:#fecaca;">${en ? '✕ No matter' : '✕ لا مادة'}</div><div class="tsys-badge">${en ? '✓ Energy exchanges' : '✓ يتبادل الطاقة'}</div>`;
+  } else {
+    v.classList.add('isolated');
+    arr.textContent = en ? '🔒 No exchange' : '🔒 معزول';
+    title.textContent = en ? 'Isolated System' : 'النظام المعزول';
+    badges.innerHTML = `<div class="tsys-badge" style="background:rgba(239,68,68,0.22);color:#fecaca;">${en ? '✕ No matter' : '✕ لا مادة'}</div><div class="tsys-badge" style="background:rgba(239,68,68,0.22);color:#fecaca;">${en ? '✕ No energy' : '✕ لا طاقة'}</div>`;
+  }
+  document.getElementById('stage-label').textContent = label || title.textContent;
+  state.currentStage = type;
+}
+
+// ================================================================
+// SECTION 13: LAB BENCH (Discovery Learning)
+// ================================================================
+function showLabBench(cfg, label) {
+  state.labExperiment = cfg;
+  state.labTriedCombos = [];
+  showAgentStage('lab-bench-stage');
+  document.getElementById('stage-label').textContent = label || cfg.title || 'مختبر تفاعلي';
+  document.getElementById('lab-prompt').textContent = cfg.prompt || 'جرب مزج عنصرين وشوف النتيجة';
+  document.getElementById('lab-result').textContent = '';
+  document.getElementById('lab-result').className = '';
+  document.getElementById('lab-hint').textContent = '';
+
+  const reagentsEl = document.getElementById('lab-reagents');
+  reagentsEl.innerHTML = '';
+  (cfg.reagents || []).forEach(r => {
+    const el = document.createElement('div');
+    el.className = 'reagent';
+    el.dataset.id = r.id;
+    el.innerHTML = `
+      <div class="reagent-bottle"><div class="reagent-fill" style="background:${r.color || '#94a3b8'};"></div></div>
+      <div class="reagent-name">${r.name}</div>
+      <div class="reagent-state">${r.state || ''}</div>
+    `;
+    el.addEventListener('click', () => handleReagentClick(r.id));
+    reagentsEl.appendChild(el);
+  });
+  state.currentStage = 'lab_bench';
+}
+
+let labSelected = [];
+function handleReagentClick(id) {
+  if (!state.labExperiment) return;
+  if (labSelected.length >= 2) labSelected = [];
+  if (labSelected.includes(id)) {
+    labSelected = labSelected.filter(x => x !== id);
+    document.querySelectorAll('.reagent').forEach(el => el.classList.remove('selected'));
+    return;
+  }
+  labSelected.push(id);
+  document.querySelectorAll('.reagent').forEach(el => {
+    el.classList.toggle('selected', labSelected.includes(el.dataset.id));
+  });
+  if (labSelected.length === 2) {
+    const key = [labSelected[0], labSelected[1]].sort().join('+');
+    const reversedKey = [labSelected[1], labSelected[0]].sort().join('+');
+    const reaction = state.labExperiment.reactions[key] || state.labExperiment.reactions[reversedKey];
+    setTimeout(() => runLabReaction(reaction, key), 250);
+  }
+}
+
+async function runLabReaction(reaction, comboKey) {
+  const resultEl = document.getElementById('lab-result');
+  labSelected = [];
+  document.querySelectorAll('.reagent').forEach(el => el.classList.remove('selected'));
+
+  if (!reaction) {
+    resultEl.className = '';
+    resultEl.textContent = 'لا يوجد تفاعل ملحوظ...';
+    document.getElementById('lab-hint').textContent = 'جرب تركيب آخر';
+    if (!state.labTriedCombos.includes(comboKey)) state.labTriedCombos.push(comboKey);
+    return;
+  }
+  state.labTriedCombos.push(comboKey);
+
+  resultEl.className = reaction.effect || '';
+  resultEl.textContent = reaction.narration || '';
+  if (reaction.color) resultEl.style.borderColor = reaction.color;
+
+  if (reaction.narration) {
+    await speakOnly(reaction.narration);
+  }
+
+  if (reaction.target) {
+    setTimeout(() => {
+      runAgentTurn(
+        `DISCOVERY: The student discovered the target combination "${comboKey}". Now explain the science behind it in depth, connect to the textbook definition, and pose the ministry exam question.`,
+        null, { action: 'DISCOVERY_SUCCESS', combo: comboKey, concept: reaction.textbook_concept }
+      );
+    }, 800);
+  } else {
+    document.getElementById('lab-hint').textContent = state.track === 'distinguished'
+      ? 'No target yet — try another mix'
+      : 'لم تصل بعد — جرب تركيبة أخرى';
+  }
+}
+
+// ================================================================
+// SECTION 14: STORY SCENE (History/Geography)
+// ================================================================
+function showStoryScene(cfg, label) {
+  showAgentStage('story-scene-stage');
+  document.getElementById('stage-label').textContent = label || cfg.title || 'قصة';
+  document.getElementById('story-title').textContent = cfg.title || '';
+  document.getElementById('story-caption').textContent = cfg.caption || '';
+  const img = document.getElementById('story-image');
+  if (cfg.image_url) img.src = cfg.image_url;
+  else img.removeAttribute('src');
+  state.currentStage = 'story_scene';
+}
+
+// ================================================================
+// SECTION 15: SKETCHFAB 3D
+// ================================================================
+const SKETCHFAB_MODELS = {
+  skf_animal_cell: 'https://sketchfab.com/models/1ed46dbc589d4cb188a016e1456d865e/embed?autostart=1&ui_infos=0&ui_controls=1&ui_watermark=0&ui_annotations=0',
+  skf_plant_cell: 'https://sketchfab.com/models/bba14b3c6ff04674bbc04d96a3575f7f/embed?autostart=1&ui_infos=0&ui_controls=1&ui_watermark=0&ui_annotations=0',
+  skf_mitochondria: 'https://sketchfab.com/models/acc7d71759a1441e8409ebb31e3c3c0d/embed?autostart=1&ui_infos=0&ui_controls=1&ui_watermark=0&ui_annotations=0',
+  skf_chloroplast: 'https://sketchfab.com/models/61ccbae7ef884bed83cb86169b04c28d/embed?autostart=1&ui_infos=0&ui_controls=1&ui_watermark=0&ui_annotations=0',
+  skf_centriole: 'https://sketchfab.com/models/bbea4aa06d05429bb868a4ad54c52d51/embed?autostart=1&ui_infos=0&ui_controls=1&ui_watermark=0&ui_annotations=0',
+  skf_heart: 'https://sketchfab.com/models/dbe2a848511644e2923b613d2d12ff09/embed?autostart=1&ui_infos=0&ui_controls=1&ui_watermark=0&ui_annotations=0',
+  skf_thermo: 'https://sketchfab.com/models/36e57c231b6546b7bdd19bf4dba8063d/embed?autostart=1&ui_infos=0&ui_controls=1&ui_watermark=0&ui_annotations=0'
+};
+
+function showSketchfab(type, label) {
+  showAgentStage('sketchfab-stage');
+  document.getElementById('stage-label').textContent = label || 'مجسم 3D علمي';
+  const url = SKETCHFAB_MODELS[type] || SKETCHFAB_MODELS.skf_animal_cell;
+  const frame = document.getElementById('sketchfab-frame');
+  if (frame.dataset.url !== url) { frame.src = url; frame.dataset.url = url; }
+  state.currentStage = type;
+}
+
+// ================================================================
+// SECTION 16: SCI DIAGRAM (Wikimedia)
+// ================================================================
+const SCI_DIAGRAMS = {
+  sci_animal_cell: {
+    ar: 'https://commons.wikimedia.org/wiki/Special:FilePath/Animal_cell_structure_ar.svg',
+    en: 'https://commons.wikimedia.org/wiki/Special:FilePath/Animal_cell_structure_en.svg'
+  },
+  sci_plant_cell: {
+    ar: 'https://commons.wikimedia.org/wiki/Special:FilePath/Plant_cell_structure_ar.svg',
+    en: 'https://commons.wikimedia.org/wiki/Special:FilePath/Plant_cell_structure-en.svg'
+  }
+};
+const FOCUS_VIEW = {
+  full: { s: 1, x: 0, y: 0 },
+  nucleus: { s: 2.3, x: 8, y: -4 },
+  mitochondria: { s: 2.2, x: -18, y: 12 },
+  membrane: { s: 2.0, x: 26, y: 20 }
+};
+let sciZoom = 1, sciPanX = 0, sciPanY = 0, sciDrag = false, sciSX = 0, sciSY = 0;
+function applySciTransform(smooth = true) {
+  const wrap = document.getElementById('sci-img-wrap');
+  wrap.classList.toggle('dragging', !smooth);
+  wrap.style.transform = `translate(${sciPanX}%, ${sciPanY}%) scale(${sciZoom})`;
+}
+function showSciDiagram(type, label, focus) {
+  showAgentStage('sci-diagram-stage');
+  document.getElementById('stage-label').textContent = label || 'مخطط علمي';
+  const entry = SCI_DIAGRAMS[type] || SCI_DIAGRAMS.sci_animal_cell;
+  const url = state.track === 'distinguished' ? entry.en : entry.ar;
+  const img = document.getElementById('sci-img');
+  if (img.dataset.url !== url) { img.src = url; img.dataset.url = url; }
+  const fv = FOCUS_VIEW[focus] || FOCUS_VIEW.full;
+  sciZoom = fv.s; sciPanX = fv.x; sciPanY = fv.y;
+  applySciTransform(true);
+  state.currentStage = type;
+}
+document.getElementById('btn-zoom-in').addEventListener('click', () => { sciZoom = Math.min(4, sciZoom + 0.4); applySciTransform(true); });
+document.getElementById('btn-zoom-out').addEventListener('click', () => { sciZoom = Math.max(0.8, sciZoom - 0.4); applySciTransform(true); });
+document.getElementById('btn-zoom-reset').addEventListener('click', () => { sciZoom = 1; sciPanX = 0; sciPanY = 0; applySciTransform(true); });
+
+// ================================================================
+// SECTION 17: DRAWING GUIDE
+// ================================================================
+let dCtx = null, dDrawing = false;
+function initDrawCanvas() {
+  const cv = document.getElementById('draw-canvas');
+  const rect = cv.getBoundingClientRect();
+  if (rect.width > 0 && rect.height > 0) {
+    cv.width = rect.width * (window.devicePixelRatio || 1);
+    cv.height = rect.height * (window.devicePixelRatio || 1);
+    dCtx = cv.getContext('2d');
+    dCtx.scale(window.devicePixelRatio || 1, window.devicePixelRatio || 1);
+    dCtx.lineWidth = 2.6; dCtx.lineCap = 'round'; dCtx.strokeStyle = '#0f172a';
+  }
+}
+function showDrawingGuide(cfg, label) {
+  showAgentStage('drawing-stage');
+  document.getElementById('stage-label').textContent = label || 'تدريب الرسم الوزاري';
+  document.getElementById('draw-title').textContent = cfg?.title || label || 'عنوان الرسم';
+  document.getElementById('draw-alert').textContent = cfg?.alert || 'الإطار واجب • العنوان واجب • التأشيرات مطابقة للكتاب';
+  const stepsEl = document.getElementById('draw-steps');
+  const steps = Array.isArray(cfg?.steps) ? cfg.steps : [];
+  stepsEl.innerHTML = steps.map(s => '<div>• ' + s + '</div>').join('');
+  setTimeout(initDrawCanvas, 60);
+  state.currentStage = 'drawing_guide';
+}
+const drawCv = document.getElementById('draw-canvas');
+function getDrawPos(e) { const r = drawCv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+drawCv.addEventListener('pointerdown', e => { if (!dCtx) initDrawCanvas(); dDrawing = true; const p = getDrawPos(e); dCtx.beginPath(); dCtx.moveTo(p.x, p.y); });
+drawCv.addEventListener('pointermove', e => { if (!dDrawing || !dCtx) return; const p = getDrawPos(e); dCtx.lineTo(p.x, p.y); dCtx.stroke(); });
+window.addEventListener('pointerup', () => { dDrawing = false; });
+document.getElementById('btn-draw-clear').addEventListener('click', () => { if (dCtx) dCtx.clearRect(0, 0, drawCv.width, drawCv.height); });
+document.getElementById('btn-draw-check').addEventListener('click', () => {
+  const cv = document.getElementById('draw-canvas');
+  const tmp = document.createElement('canvas'); tmp.width = cv.width; tmp.height = cv.height;
+  const tc = tmp.getContext('2d'); tc.fillStyle = '#ffffff'; tc.fillRect(0, 0, tmp.width, tmp.height);
+  tc.drawImage(cv, 0, 0);
+  const b64 = tmp.toDataURL('image/png').split(',')[1];
+  runAgentTurn('هذا رسمي الوزاري على الشاشة. دقق على الإطار والعنوان والتأشيرات مقارنة بالكتاب.', { mimeType: 'image/png', data: b64 });
+});
+document.getElementById('btn-draw-send').addEventListener('click', () => {
+  state.pendingPhotoPurpose = 'drawing';
+  document.getElementById('hw-file').click();
+});
+
+// ================================================================
+// SECTION 18: CHEM TUBES (classic)
+// ================================================================
+function showChemTubes(cfg, label) {
+  state.chemConfig = cfg; state.chemPoured = false;
+  showAgentStage('chem-tube-stage');
+  document.getElementById('stage-label').textContent = label || 'مختبر الأنابيب';
+  document.getElementById('pour-prompt').textContent = cfg.prompt || 'اضغط الأنبوب الأول لسكبه';
+  document.getElementById('name-a').textContent = cfg.tube_a_name || 'A';
+  document.getElementById('state-a').textContent = cfg.tube_a_state || '';
+  document.getElementById('liq-a').style.background = cfg.tube_a_color || '#38bdf8';
+  document.getElementById('liq-a').style.height = cfg.tube_a_is_solid ? '0%' : '58%';
+  document.getElementById('sol-a').classList.toggle('hidden', !cfg.tube_a_is_solid);
+  document.getElementById('name-b').textContent = cfg.tube_b_name || 'B';
+  document.getElementById('state-b').textContent = cfg.tube_b_state || '';
+  document.getElementById('liq-b').style.background = cfg.tube_b_color || 'rgba(56,189,248,0.5)';
+  document.getElementById('liq-b').style.height = '48%';
+  document.getElementById('bubbles-b').classList.add('hidden');
+  document.getElementById('tube-a').classList.remove('pouring');
+  state.currentStage = 'chem_tubes';
+}
+document.getElementById('tube-a').addEventListener('click', () => {
+  if (state.chemPoured || !state.chemConfig) return;
+  state.chemPoured = true;
+  document.getElementById('tube-a').classList.add('pouring');
+  setTimeout(() => {
+    document.getElementById('liq-a').style.height = '0%';
+    document.getElementById('sol-a').classList.add('hidden');
+    document.getElementById('liq-b').style.height = '78%';
+    document.getElementById('liq-b').style.background = state.chemConfig.result_color || '#f97316';
+    const bub = document.getElementById('bubbles-b');
+    bub.innerHTML = '<span class="bubble" style="left:16px;"></span><span class="bubble" style="left:32px;animation-delay:0.3s;"></span><span class="bubble" style="left:46px;animation-delay:0.6s;"></span>';
+    bub.classList.remove('hidden');
+    document.getElementById('pour-prompt').textContent = state.chemConfig.result_reaction_summary || 'تم التفاعل!';
+    runAgentTurn('الطالب سكب المادة وشاهد التفاعل. اشرح التفسير العلمي ثم النص الوزاري.');
+  }, 650);
+});
+
+// ================================================================
+// SECTION 19: STAGE ROUTER
+// ================================================================
+function routeStage(stg, plan) {
+  if (!stg || !stg.type || stg.type === 'same') return;
+  if (stg.type === 'scientist') showScientist(stg.scientist_name || stg.label, stg.label, '');
+  else if (['thermo_open','thermo_closed','thermo_isolated'].includes(stg.type)) showThermoSystem(stg.type, stg.label);
+  else if (stg.type === 'lab_bench' && plan.lab_experiment) showLabBench(plan.lab_experiment, stg.label);
+  else if (stg.type === 'story_scene' && plan.story_scene) showStoryScene(plan.story_scene, stg.label);
+  else if (SKETCHFAB_MODELS[stg.type]) showSketchfab(stg.type, stg.label);
+  else if (stg.type === 'sci_animal_cell' || stg.type === 'sci_plant_cell') showSciDiagram(stg.type, stg.label, stg.focus);
+  else if (stg.type === 'drawing_guide') showDrawingGuide(plan.drawing_guide, stg.label);
+  else if (['3d_cell','3d_heart','3d_thermo','3d_capacitor','3d_history'].includes(stg.type)) show3D(stg.type, stg.label, stg.focus);
+  else if (stg.type === 'chem_tubes' && plan.chem_experiment) showChemTubes(plan.chem_experiment, stg.label);
+  else if (stg.type === 'none') hideStage();
+}
+
+// ================================================================
+// SECTION 20: CUMULATIVE WHITEBOARD
+// ================================================================
+function appendSessionSeparator(label) {
+  const notes = document.getElementById('whiteboard-notes');
+  const sep = document.createElement('div');
+  sep.className = 'wb-session-sep';
+  sep.dataset.label = label;
+  notes.appendChild(sep);
+}
+function appendBeat(beat) {
+  const notes = document.getElementById('whiteboard-notes');
+  const isLTR = state.track === 'distinguished' || /^[A-Za-z0-9\s=+\-*/^().,Δ⇄→μ:]+$/.test((beat.write || '').trim());
+  const d = document.createElement('div');
+  d.className = 'wb-block ' + (beat.kind || '') + (isLTR ? ' ltr' : '');
+  if (beat.label) {
+    const l = document.createElement('span'); l.className = 'wb-label'; l.textContent = beat.label;
+    d.appendChild(l);
+  }
+  if (beat.write) d.appendChild(document.createTextNode(beat.write));
+  if (Array.isArray(beat.flow) && beat.flow.length) {
+    const fw = document.createElement('div'); fw.className = 'wb-flow';
+    beat.flow.forEach((nodeTxt, ni) => {
+      const n = document.createElement('span'); n.className = 'wb-node'; n.textContent = nodeTxt; fw.appendChild(n);
+      if (ni < beat.flow.length - 1) {
+        const ar = document.createElement('span'); ar.className = 'wb-arrow'; ar.textContent = isLTR ? '→' : '←'; fw.appendChild(ar);
+      }
+    });
+    d.appendChild(fw);
+  }
+  notes.appendChild(d);
+  notes.scrollTop = notes.scrollHeight;
+}
+
+// ================================================================
+// SECTION 21: MAIN AGENT TURN
+// ================================================================
+async function runAgentTurn(userMsg, imageObj, opts = {}) {
+  hardStop(); showErr('');
+  const token = state.runToken;
+  const ctrl = new AbortController(); state.activeAbort = ctrl;
+  document.getElementById('orb').className = 'thinking';
+  setStatus(opts.action ? 'الوضع: ' + opts.action : 'يعمل...');
+
+  const parts = [{ text: userMsg }];
+  if (imageObj) parts.push({ inline_data: { mime_type: imageObj.mimeType, data: imageObj.data } });
+  state.conversation.push({ role: 'user', parts });
+  if (state.conversation.length > 14) state.conversation = state.conversation.slice(-14);
+
+  try {
+    let data = null, lastErr = null;
+    for (const modelId of state.textModels) {
+      if (token !== state.runToken) return;
+      const res = await geminiCall(modelId, {
+        systemInstruction: { parts: [{ text: buildPrompt() }] },
+        contents: state.conversation,
+        generationConfig: { responseMimeType: 'application/json' }
+      }, ctrl.signal);
+      const body = await res.json().catch(() => ({}));
+      if (res.ok) { data = body; showErr(''); break; }
+      const em = body?.error?.message || ('HTTP ' + res.status);
+      lastErr = new Error(em);
+      if (!isRetryableErr(res.status, em)) throw lastErr;
+    }
+    if (!data) throw lastErr || new Error('جميع النماذج عليها ضغط');
+    if (token !== state.runToken) return;
+
+    const raw = data.candidates?.[0]?.content?.parts?.find(p => p.text)?.text || '';
+    state.conversation.push({ role: 'model', parts: [{ text: raw }] });
+    const plan = parseJson(raw);
+
+    const sm = getSubMem();
+    sm.lastSeen = Date.now();
+    if (plan.checkpoint) sm.checkpoint = plan.checkpoint;
+    if (plan.weak_point_detected && !sm.weakPoints.includes(plan.weak_point_detected)) {
+      sm.weakPoints.push(plan.weak_point_detected);
+      scheduleReview(state.subject, plan.weak_point_detected, 24);
+    }
+    if (plan.hard_concept_detected && !sm.hardConcepts.includes(plan.hard_concept_detected)) {
+      sm.hardConcepts.push(plan.hard_concept_detected);
+      scheduleReview(state.subject, plan.hard_concept_detected, 24);
+    }
+    if (plan.weak_point_cleared) {
+      sm.weakPoints = sm.weakPoints.filter(w => w !== plan.weak_point_cleared);
+      const rr = state.memory.reviewSchedule.find(r => r.concept === plan.weak_point_cleared && r.status === 'pending');
+      if (rr) rr.status = 'done';
+    }
+    if (plan.exam_schedule_summary) state.memory.examSchedule = plan.exam_schedule_summary;
+
+    if (opts.action === 'TEACH_NEXT') sm.conceptsSinceExam = (sm.conceptsSinceExam || 0) + 1;
+    if (opts.action === 'AUTO_EXAM') sm.conceptsSinceExam = 0;
+
+    state.memory.lastSubject = state.subject;
+    saveMem();
+
+    const stg = plan.stage || { type: 'none' };
+    if (stg.type && stg.type !== 'none' && stg.type !== 'same') routeStage(stg, plan);
+    else if (stg.type === 'none') hideStage();
+
+    const pill = document.getElementById('photo-upload-pill');
+    if (plan.request_photo && plan.request_photo !== 'none') {
+      state.pendingPhotoPurpose = plan.request_photo;
+      const labels = {
+        schedule: state.track === 'distinguished' ? '📅 Send schedule photo' : '📅 أرسل صورة الجدول',
+        homework: state.track === 'distinguished' ? '📷 Photo your work' : '📷 صوّر الحل',
+        exam_answer: state.track === 'distinguished' ? '📷 Photo your answer' : '📷 صوّر إجابتك',
+        notes: state.track === 'distinguished' ? '📷 Photo your notebook' : '📷 صوّر دفترك',
+        drawing: state.track === 'distinguished' ? '📷 Photo your drawing' : '📷 صوّر رسمك'
+      };
+      pill.textContent = labels[plan.request_photo] || '📷 صورة';
+      pill.classList.remove('hidden');
+    } else {
+      pill.classList.add('hidden');
+    }
+
+    const sessLabel = state.track === 'distinguished' ? 'Turn ' + Date.now().toString().slice(-4) : 'جولة ' + Date.now().toString().slice(-4);
+    appendSessionSeparator(sessLabel);
+    if (plan.checkpoint) {
+      const meta = document.createElement('div');
+      meta.className = 'wb-meta';
+      meta.textContent = state.subject + ' • ' + plan.checkpoint;
+      document.getElementById('whiteboard-notes').appendChild(meta);
+    }
+
+    const beats = Array.isArray(plan.beats) ? plan.beats : [];
+    const audioJobs = new Array(beats.length).fill(null);
+    const startTts = (idx) => {
+      if (idx < beats.length && !audioJobs[idx] && beats[idx].speech) {
+        audioJobs[idx] = fetchTts(beats[idx].speech, ctrl.signal).catch(e => {
+          if (e.name !== 'AbortError') showErr('صوت: ' + e.message);
+          return null;
+        });
+      }
+    };
+    startTts(0); startTts(1);
+
+    for (let i = 0; i < beats.length; i++) {
+      if (token !== state.runToken) return;
+      startTts(i + 2);
+      const b = beats[i];
+      const pcm = audioJobs[i] ? await audioJobs[i] : null;
+      if (token !== state.runToken) return;
+      if (b.stage && b.stage.type && b.stage.type !== 'same') routeStage(b.stage, plan);
+      appendBeat(b);
+      if (pcm) {
+        document.getElementById('orb').className = 'speaking';
+        await playPcm(pcm, token);
+      }
+    }
+    if (token !== state.runToken) return;
+    document.getElementById('orb').className = '';
+    setStatus('');
+
+    if (!state.isAutonomous && !opts.action) startAutonomousLoop();
+
+    if (state.currentStage !== 'lab_bench') startMic();
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+    document.getElementById('orb').className = '';
+    setStatus('');
+    showErr('خطأ: ' + e.message);
+  }
+}
+
+// ================================================================
+// SECTION 22: VOICE INPUT
+// ================================================================
+function startMic() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return;
+  hardStop();
+  try {
+    const r = new SR(); state.rec = r;
+    r.lang = state.track === 'distinguished' ? 'en-US' : 'ar-IQ';
+    r.continuous = true;
+    r.interimResults = true;
+    let finalTxt = '', latestTxt = '', silenceTimer = null, sent = false;
+    const submit = () => {
+      if (sent) return;
+      const q = (finalTxt || latestTxt).trim();
+      if (!q) return;
+      sent = true;
+      clearTimeout(silenceTimer);
+      try { r.stop(); } catch (e) {}
+      document.getElementById('orb').className = 'thinking';
+      runAgentTurn(q);
+    };
+    document.getElementById('orb').className = 'listening';
+    r.onresult = e => {
+      let interm = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript;
+        if (e.results[i].isFinal) finalTxt += t + ' ';
+        else interm += t;
+      }
+      latestTxt = (finalTxt + interm).trim();
+      clearTimeout(silenceTimer);
+      silenceTimer = setTimeout(submit, 900);
+    };
+    r.onerror = () => { clearTimeout(silenceTimer); if (!sent) document.getElementById('orb').className = ''; };
+    r.onend = () => { clearTimeout(silenceTimer); if (!sent && latestTxt) submit(); };
+    r.start();
+  } catch (e) { document.getElementById('orb').className = ''; }
+}
+
+// ================================================================
+// SECTION 23: START SUBJECT (autonomous first turn!)
+// ================================================================
+async function startSubject(subj) {
+  getAC();
+  state.name = document.getElementById('in-name').value.trim() || '';
+  state.subject = subj;
+  document.body.classList.add('in-class');
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('board-screen').classList.remove('hidden');
+  document.getElementById('whiteboard-notes').innerHTML = '';
+  hideStage();
+  state.conversation = [];
+  state.isAutonomous = false;
+
+  const sm = getSubMem();
+  const isFirst = !sm.lastSeen;
+  const isEn = state.track === 'distinguished';
+  const studentLbl = state.name || (isEn ? 'the student' : 'الطالب');
+
+  const greeting = isEn
+    ? (isFirst
+        ? `Hello ${state.name || ''}. I am your AI professor. We start ${subj} from Chapter 1, page 1. I will teach, then test you. Ready.`
+        : `Welcome back ${state.name || ''}. Last time we reached: "${sm.checkpoint}". Let's pick up from there.`)
+    : (isFirst
+        ? `السلام عليكم${state.name ? ' ' + state.name : ''}. أنا أستاذك الذكي. راح نبدأ ${subj} من الفصل الأول الصفحة الأولى. راح أشرح، وأختبرك تلقائياً — بدون ما تطلب. جاهز؟`
+        : `أهلاً بعودتك${state.name ? ' ' + state.name : ''}. آخر مرة وصلنا إلى: "${sm.checkpoint}". راح نكمل من هناك.`);
+  await speakOnly(greeting);
+
+  const decision = agentDecideNextAction();
+  await runAgentTurn(
+    `AUTONOMOUS START: The student opened ${subj}. Begin immediately without waiting for input. Action: ${decision.action}.`,
+    null, { action: decision.action, concept: decision.concept }
+  );
+
+  startAutonomousLoop();
+}
+
+// ================================================================
+// SECTION 24: PHOTO HANDLING
+// ================================================================
+document.getElementById('hw-file').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    const b64 = String(r.result).split(',')[1];
+    document.getElementById('photo-upload-pill').classList.add('hidden');
+    const purpose = state.pendingPhotoPurpose;
+    const msgs = {
+      schedule: 'هذه صورة جدول الامتحانات. اقرأه، لخّصه في exam_schedule_summary، واحفظه للتنبيهات.',
+      exam_answer: 'هذه صورة إجابتي على سؤال الامتحان. صححها بالتفصيل، سجّل النتيجة في exam_history، وحدد نقاط الضعف.',
+      notes: 'هذه صورة دفتر التعريفات. راجعها وقارنها بالنص الوزاري.',
+      drawing: 'هذه صورة رسمتي الوزارية. دقق على الإطار والعنوان والتأشيرات.',
+      homework: 'هذه صورة حلي للواجب. صححها بالتفصيل.'
+    };
+    runAgentTurn(msgs[purpose] || msgs.homework, { mimeType: f.type || 'image/jpeg', data: b64 });
+  };
+  r.readAsDataURL(f);
+});
+
+// ================================================================
+// SECTION 25: EVENT BINDINGS & INIT
+// ================================================================
+document.querySelectorAll('.track-btn').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.track-btn').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  state.track = b.dataset.track;
+  applyLocaleUI();
+}));
+
+document.getElementById('orb').addEventListener('click', () => { getAC(); startMic(); });
+
+document.getElementById('btn-exit-dot').addEventListener('click', () => {
+  stopAutonomousLoop();
+  hardStop();
+  hideStage();
+  document.body.classList.remove('in-class');
+  document.getElementById('board-screen').classList.add('hidden');
+  document.getElementById('login-screen').classList.remove('hidden');
+  renderSubjects();
+});
+
+try { applyLocaleUI(); } catch (e) {
+  document.body.innerHTML = '<div style="padding:24px;font-family:sans-serif;direction:rtl;color:#b91c1c;">Error: ' + (e && e.message ? e.message : e) + '</div>';
+}
+
+window.addEventListener('load', () => setTimeout(checkProactiveReminders, 2000));
+</script>
+</body>
+</html>
