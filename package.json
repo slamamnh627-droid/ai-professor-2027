@@ -1,0 +1,16 @@
+{
+  "name": "ai-professor-2027",
+  "version": "1.0.0",
+  "description": "AI Professor 2027 — Autonomous AI Tutor Agent with secure Gemini API proxy",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
